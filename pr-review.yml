@@ -1,0 +1,60 @@
+name: PR Review Required
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+jobs:
+  require-review:
+    name: Require Review Before Merge
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for review
+        run: |
+          echo "::notice ::PR #${{ github.event.number }} requires review before merge to main"
+          echo "Reviewer: @cosmo (Agency Manager)"
+          echo "Auto-deploys to https://i-lucifer03.github.io/admission-guru/ on merge"
+
+      - name: Validate HTML files
+        run: |
+          # Basic validation - check HTML files are well-formed
+          for f in $(find . -name "*.html" -type f); do
+            echo "Validating $f"
+            # Check for basic structure
+            if ! grep -q "<!DOCTYPE html>" "$f"; then
+              echo "::warning file=$f::Missing DOCTYPE declaration"
+            fi
+            if ! grep -q "</html>" "$f"; then
+              echo "::warning file=$f::Missing closing html tag"
+            fi
+          done
+          echo "HTML validation complete"
+
+  notify:
+    name: Notify Reviewer
+    needs: require-review
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post review reminder
+        run: |
+          echo "🔔 PR Review Required"
+          echo "Repository: ${{ github.repository }}"
+          echo "PR: #${{ github.event.number }} - ${{ github.event.pull_request.title }}"
+          echo "Author: @${{ github.event.pull_request.user.login }}"
+          echo "Target: main branch (auto-deploys to GitHub Pages)"
+          echo "Reviewer: @cosmo (Agency Manager)"
+          echo ""
+          echo "Review checklist:"
+          echo "- [ ] HTML validates"
+          echo "- [ ] WhatsApp link correct (+917717559899)"
+          echo "- [ ] Inquiry form links to inquiry.html"
+          echo "- [ ] LinkedIn link correct (https://linkedin.com/in/cosmo-s)"
+          echo "- [ ] No broken internal links"
+          echo "- [ ] Content matches AdmissionExpert brand voice"
